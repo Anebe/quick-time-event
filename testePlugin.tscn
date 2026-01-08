@@ -1,0 +1,90 @@
+[gd_scene load_steps=10 format=3 uid="uid://cd7xv7ua7c67x"]
+
+[ext_resource type="Animation" uid="uid://lc6so6ojx3j3" path="res://new_animation.res" id="1_60u84"]
+[ext_resource type="Script" uid="uid://bpcq8t1iob2l" path="res://addons/qte_timeline/quick time event/manager_qte.gd" id="1_qtv0o"]
+[ext_resource type="Script" uid="uid://cgg6505y8hqn0" path="res://addons/qte_timeline/quick time event/quick_time_event_resource.gd" id="2_nyh6b"]
+[ext_resource type="Script" uid="uid://dxbfjmppcm72f" path="res://addons/qte_timeline/quick time event/button_tap_qte.gd" id="3_60u84"]
+[ext_resource type="Script" uid="uid://dibyhe1ly4mi4" path="res://addons/qte_timeline/timeline_editor_resource.gd" id="4_f6vkq"]
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_3agio"]
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_f6vkq"]
+_data = {
+&"new_animation": ExtResource("1_60u84")
+}
+
+[sub_resource type="Resource" id="Resource_nyh6b"]
+script = ExtResource("3_60u84")
+
+[sub_resource type="Resource" id="Resource_60u84"]
+script = ExtResource("4_f6vkq")
+quick_time_events = Array[ExtResource("2_nyh6b")]([SubResource("Resource_nyh6b")])
+metadata/_custom_type_script = "uid://dibyhe1ly4mi4"
+
+[node name="Node" type="Node"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_3agio")
+}
+
+[node name="AnimationPlayer2" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_f6vkq")
+}
+
+[node name="OptionButton" type="OptionButton" parent="."]
+offset_left = 788.0
+offset_top = -10.0
+offset_right = 965.0
+offset_bottom = 93.0
+item_count = 2
+popup/item_0/text = "Tap"
+popup/item_0/id = 0
+popup/item_1/text = "Smash"
+popup/item_1/id = 1
+
+[node name="EasyQTE" type="Node" parent="."]
+script = ExtResource("1_qtv0o")
+timeline = SubResource("Resource_60u84")
+metadata/_custom_type_script = "uid://bpcq8t1iob2l"
+
+[node name="has_animation" type="MenuBar" parent="."]
+offset_right = 384.0
+offset_bottom = 71.0
+
+[node name="MenuButton" type="MenuButton" parent="has_animation"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.15300001
+anchor_bottom = 0.16800001
+offset_right = 69.74399
+offset_bottom = 24.279999
+text = "adsd"
+
+[node name="MenuButton2" type="MenuButton" parent="has_animation"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.15300001
+anchor_bottom = 0.16800001
+offset_left = 266.0
+offset_top = -4.0
+offset_right = 335.744
+offset_bottom = 20.279999
+text = "adsd"
+
+[node name="MenuButton3" type="MenuButton" parent="has_animation"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.15300001
+anchor_bottom = 0.16800001
+offset_left = 144.0
+offset_top = -3.0
+offset_right = 213.74399
+offset_bottom = 21.279999
+text = "adsd"
+
+[node name="PopupMenu" type="PopupMenu" parent="."]
+oversampling_override = 1.0
+item_count = 1
+item_0/id = 0

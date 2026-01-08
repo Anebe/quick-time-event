@@ -1,0 +1,127 @@
+[gd_scene load_steps=15 format=3 uid="uid://bcuuvmpw4aox4"]
+
+[ext_resource type="Script" uid="uid://rvmiy1cug1ce" path="res://qte com RESOURCE/manager.gd" id="2_18c64"]
+[ext_resource type="Script" uid="uid://cgg6505y8hqn0" path="res://qte com RESOURCE/quick_time_event_resource.gd" id="3_gt8wo"]
+[ext_resource type="Script" uid="uid://ccq6gcfaylvbo" path="res://qte com RESOURCE/combiner.gd" id="4_5e6vy"]
+[ext_resource type="Script" uid="uid://dxbfjmppcm72f" path="res://qte com RESOURCE/types/button_tap_qte.gd" id="4_bi115"]
+[ext_resource type="Script" uid="uid://ssjxy21imt0f" path="res://qte com RESOURCE/types/button_hold_qte.gd" id="5_5e6vy"]
+[ext_resource type="Script" uid="uid://olq8xfttpycb" path="res://qte com RESOURCE/sequence.gd" id="5_ujnyt"]
+
+[sub_resource type="GDScript" id="GDScript_6uqi0"]
+script/source = "extends Node
+
+func _ready() -> void:
+	#Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	pass
+				
+func _process(delta: float) -> void:
+	#if Input.is_action_pressed(\"ui_cancel\"):
+		#Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	#$ProgressBar.value = (load(\"res://qte com RESOURCE/resource.tscn::Resource_gt8wo\") as HoldQTE).progress
+	#$ProgressBar.value = $Manager.qte.progress
+	
+	pass
+	
+"
+
+[sub_resource type="Resource" id="Resource_lkhkp"]
+script = ExtResource("4_5e6vy")
+qte_resource = Array[StringName]([&"ui_left", &"ui_up"])
+metadata/_custom_type_script = "uid://ccq6gcfaylvbo"
+
+[sub_resource type="Resource" id="Resource_j0wfb"]
+script = ExtResource("4_bi115")
+action_name = "ui_up"
+metadata/_custom_type_script = "uid://dxbfjmppcm72f"
+
+[sub_resource type="Resource" id="Resource_bi115"]
+script = ExtResource("5_5e6vy")
+total = 3.0
+increase = 0.5
+action_name = "ui_up"
+metadata/_custom_type_script = "uid://ssjxy21imt0f"
+
+[sub_resource type="Resource" id="Resource_d4bba"]
+script = ExtResource("5_ujnyt")
+qte = Array[ExtResource("3_gt8wo")]([SubResource("Resource_j0wfb"), SubResource("Resource_bi115")])
+metadata/_custom_type_script = "uid://olq8xfttpycb"
+
+[sub_resource type="Animation" id="Animation_5e6vy"]
+resource_name = "new_animation"
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:qte:qte")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.75),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [Array[ExtResource("3_gt8wo")]([SubResource("Resource_j0wfb"), SubResource("Resource_bi115")]), Array[ExtResource("3_gt8wo")]([SubResource("Resource_j0wfb"), SubResource("Resource_bi115"), null])]
+}
+
+[sub_resource type="Animation" id="Animation_bi115"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:qte:qte")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Array[ExtResource("3_gt8wo")]([SubResource("Resource_j0wfb"), SubResource("Resource_bi115")])]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_bi115"]
+_data = {
+&"RESET": SubResource("Animation_bi115"),
+&"new_animation": SubResource("Animation_5e6vy")
+}
+
+[node name="Node" type="Node"]
+script = SubResource("GDScript_6uqi0")
+
+[node name="ProgressBar" type="ProgressBar" parent="."]
+offset_left = 205.0
+offset_top = 93.0
+offset_right = 714.0
+offset_bottom = 120.0
+
+[node name="Line2D2" type="Line2D" parent="."]
+position = Vector2(854, -226)
+rotation = 1.5707964
+points = PackedVector2Array(535, 127, 535, 517)
+
+[node name="Line2D" type="Line2D" parent="."]
+points = PackedVector2Array(535, 127, 535, 517)
+
+[node name="Line2D3" type="Line2D" parent="."]
+position = Vector2(372.00003, -286.00003)
+rotation = 0.7853982
+points = PackedVector2Array(535, 127, 535, 517)
+
+[node name="Line2D4" type="Line2D" parent="."]
+position = Vector2(-69.99997, 469.99997)
+rotation = -0.7853982
+points = PackedVector2Array(535, 127, 535, 517)
+
+[node name="Manager" type="Node" parent="."]
+script = ExtResource("2_18c64")
+qte = SubResource("Resource_lkhkp")
+metadata/_custom_type_script = "uid://rvmiy1cug1ce"
+
+[node name="Manager2" type="Node" parent="."]
+script = ExtResource("2_18c64")
+qte = SubResource("Resource_d4bba")
+autoStart = true
+metadata/_custom_type_script = "uid://rvmiy1cug1ce"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Manager2"]
+libraries = {
+&"": SubResource("AnimationLibrary_bi115")
+}

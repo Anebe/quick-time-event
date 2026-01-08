@@ -1,0 +1,89 @@
+[gd_scene load_steps=3 format=3 uid="uid://cjqvp3b3ur8x5"]
+
+[sub_resource type="GDScript" id="GDScript_o8olo"]
+resource_name = "TrackGroup"
+script/source = "@tool
+extends VBoxContainer
+
+func _ready() -> void:
+	EditorDragPreview.offset = global_position.y
+	child_entered_tree.connect(_on_child_entered_tree)
+	
+
+func _on_child_entered_tree(node: Node):
+	if node is EditorTrack:
+		node.child_entered_tree.connect(_on_child_exiting_tree)
+	pass
+
+func _on_child_exiting_tree(_node: Node):
+	var children = get_children()
+	var remove_children = []
+	var has_barrier = false
+	children.reverse()
+	
+	for child in children:
+		if child is EditorTrack :
+			if child.get_child_count() == 0 and not has_barrier:
+				remove_children.append(child)
+				remove_children.append(get_child(child.get_index()+1))#HSeparator
+			else:
+				has_barrier = true
+		pass
+	for i in remove_children: 
+		i.queue_free()
+	pass
+"
+
+[sub_resource type="GDScript" id="GDScript_ce2vd"]
+resource_name = "NewTrack"
+script/source = "@tool
+extends Control
+
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+	EditorDragPreview.track = global_position.y
+	
+	var is_type_ok = (
+		data is Array and data.size() == 2 and 
+		data[1] is EditorClip
+	)
+	
+	var result = is_type_ok
+	
+	return result
+
+func _drop_data(at_position: Vector2, data: Variant) -> void:
+	
+	var h_separator = HSeparator.new()
+	var track = EditorTrack.new()
+	
+	var parent = get_parent()
+	var my_h_separator = parent.get_child(-1)
+	
+	parent.add_child(track)
+	parent.add_child(h_separator)
+	
+	parent.move_child(self,-1)
+	parent.move_child(my_h_separator,-1)
+	
+	EditorTrack.track_to_add_clip = track
+	track._drop_data(at_position, data)
+	pass
+"
+
+[node name="Timeline" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = SubResource("GDScript_o8olo")
+
+[node name="NewTrack" type="Control" parent="."]
+custom_minimum_size = Vector2(0, 25)
+layout_mode = 2
+script = SubResource("GDScript_ce2vd")
+
+[node name="HSeparator" type="HSeparator" parent="."]
+layout_mode = 2

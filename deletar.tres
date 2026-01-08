@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TimelineEditorResource" load_steps=8 format=3 uid="uid://jwh4cfohma2n"]
+
+[ext_resource type="Script" uid="uid://cgg6505y8hqn0" path="res://addons/qte_timeline/quick time event/quick_time_event_resource.gd" id="1_qcjwg"]
+[ext_resource type="Script" uid="uid://dxbfjmppcm72f" path="res://addons/qte_timeline/quick time event/button_tap_qte.gd" id="2_8lpoe"]
+[ext_resource type="Script" uid="uid://dibyhe1ly4mi4" path="res://addons/qte_timeline/timeline_editor_resource.gd" id="3_7kjlu"]
+
+[sub_resource type="Resource" id="Resource_nyh6b"]
+script = ExtResource("2_8lpoe")
+start_at = 1.054054054054054
+
+[sub_resource type="Resource" id="Resource_qcjwg"]
+script = ExtResource("2_8lpoe")
+start_at = 3.71
+
+[sub_resource type="Resource" id="Resource_8lpoe"]
+script = ExtResource("2_8lpoe")
+
+[sub_resource type="Resource" id="Resource_7kjlu"]
+script = ExtResource("2_8lpoe")
+
+[resource]
+script = ExtResource("3_7kjlu")
+quick_time_events = Array[ExtResource("1_qcjwg")]([SubResource("Resource_nyh6b"), SubResource("Resource_qcjwg"), SubResource("Resource_8lpoe"), SubResource("Resource_7kjlu")])
+metadata/_custom_type_script = "uid://dibyhe1ly4mi4"

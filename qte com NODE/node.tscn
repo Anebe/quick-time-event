@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://3xb66dmta1vs"]
+
+[ext_resource type="Script" uid="uid://dl1q353d7e1ik" path="res://qte com NODE/tap.gd" id="1_6fc8o"]
+
+[node name="Node" type="Node"]
+
+[node name="Tap" type="Node" parent="."]
+script = ExtResource("1_6fc8o")
+metadata/_custom_type_script = "uid://dl1q353d7e1ik"

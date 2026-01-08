@@ -1,0 +1,10 @@
+
+Timeline
+	- Track
+		- Clip
+		- Clip
+	- Track
+		- Clip
+		- Clip
+		- Clip
+	- ...

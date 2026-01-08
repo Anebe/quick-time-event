@@ -1,0 +1,253 @@
+[gd_scene load_steps=9 format=3 uid="uid://8psvkda7uwgo"]
+
+[ext_resource type="Script" uid="uid://d0i8qoluj6h7v" path="res://addons/qte_timeline/editor/time_ruler.gd" id="1_pomvm"]
+[ext_resource type="Script" uid="uid://dtmpes2wxnnge" path="res://addons/qte_timeline/editor/new/EditorSpacing.gd" id="2_odwx5"]
+[ext_resource type="Script" uid="uid://bbe2lfkvk82o5" path="res://addons/qte_timeline/editor/new/EditorClip.gd" id="3_h56i5"]
+[ext_resource type="Script" uid="uid://c6ulfaraygcvf" path="res://addons/qte_timeline/editor/new/EditorZoom.gd" id="4_odwx5"]
+
+[sub_resource type="GDScript" id="GDScript_oh2or"]
+resource_name = "PopupAnimationMenu"
+script/source = "@tool
+extends PopupMenu
+
+
+enum {NEW, LOAD, DELETE}
+
+@onready var popup = $\"../../../../../ConfirmationDialog\"
+@onready var lineEdit = $\"../../../../../ConfirmationDialog/VBoxContainer/LineEdit\"
+@onready var QTEAnimations = $\"../../QTEAnimations\" as OptionButton
+@onready var timelineHBox = $\"../../../../Timeline/HBoxContainer\"
+
+func _on_index_pressed(index: int) -> void:
+	
+	match (index):
+		NEW:
+			popup.popup_centered()
+			pass
+		DELETE:
+			_try_delete_actual_animation()
+	pass # Replace with function body.
+
+
+func _on_confirmation_dialog_confirmed() -> void:
+	var names = []
+	for i in range(QTEAnimations.item_count):
+		names.append(QTEAnimations.get_item_text(i))
+	if not names.has(lineEdit.text):
+		QTEAnimations.add_item(lineEdit.text)
+	else:
+		push_warning(\"Already has animation with this name!\")
+	
+	lineEdit.text = \"New animation \" + str(QTEAnimations.item_count)
+	popup.hide()
+	
+
+func _try_delete_actual_animation():
+	
+	QTEAnimations.remove_item(QTEAnimations.selected)
+	var select = 0 if QTEAnimations.has_selectable_items() else -1
+	QTEAnimations.select(select)
+
+	
+"
+
+[sub_resource type="GDScript" id="GDScript_322dx"]
+resource_name = "QTEAnimations"
+script/source = "@tool
+extends OptionButton
+
+func _draw() -> void:
+	var has_animation = item_count > 0
+	if not has_animation:
+		release_focus()
+		disabled = not has_animation
+"
+
+[sub_resource type="GDScript" id="GDScript_odwx5"]
+resource_name = "AddTrack"
+script/source = "@tool
+extends Control
+
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+	var result = data is Array and data.size() == 2
+	result = result and (data as Array)[1] is EditorClip
+	return result
+
+func _drop_data(at_position: Vector2, data: Variant) -> void:
+	
+	var editor_track := EditorTrack.new()
+	add_sibling(HSeparator.new())
+	add_sibling(editor_track)
+	get_parent().move_child(self,-1)
+	editor_track.track_to_add_clip = editor_track
+	editor_track._drop_data(at_position, data)
+	pass
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oh2or"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 5
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 1
+theme_override_constants/margin_bottom = 1
+
+[node name="TopMenu" type="HBoxContainer" parent="VBoxContainer/MarginContainer"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="AnimationMenu" type="MenuBar" parent="VBoxContainer/MarginContainer/TopMenu"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+
+[node name="PopupMenu" type="PopupMenu" parent="VBoxContainer/MarginContainer/TopMenu/AnimationMenu"]
+title = "Animation"
+theme_override_font_sizes/font_size = 10
+item_count = 3
+item_0/text = "New"
+item_0/id = 0
+item_1/text = "Load"
+item_1/id = 1
+item_1/disabled = true
+item_2/text = "Delete"
+item_2/id = 2
+script = SubResource("GDScript_oh2or")
+
+[node name="QTEAnimations" type="OptionButton" parent="VBoxContainer/MarginContainer/TopMenu"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+disabled = true
+script = SubResource("GDScript_322dx")
+
+[node name="Timeline" type="Panel" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/Timeline"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/Timeline/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+metadata/_edit_use_anchors_ = true
+
+[node name="TimeRuler" type="Control" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 15)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("1_pomvm")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TrackGroup" type="VBoxContainer" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="NewTrack" type="Control" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer/ScrollContainer/TrackGroup"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+script = SubResource("GDScript_odwx5")
+
+[node name="VSeparator" type="VSeparator" parent="VBoxContainer/Timeline/HBoxContainer"]
+layout_mode = 2
+
+[node name="FlowContainer" type="FlowContainer" parent="VBoxContainer/Timeline/HBoxContainer"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Spacing" type="Control" parent="VBoxContainer/Timeline/HBoxContainer/FlowContainer"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_odwx5")
+
+[node name="Clip" type="Button" parent="VBoxContainer/Timeline/HBoxContainer/FlowContainer"]
+z_as_relative = false
+custom_minimum_size = Vector2(60, 25)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_oh2or")
+script = ExtResource("3_h56i5")
+
+[node name="BottomMenu" type="HBoxContainer" parent="VBoxContainer"]
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+alignment = 2
+
+[node name="ZoomOut" type="TextureRect" parent="VBoxContainer/BottomMenu"]
+custom_minimum_size = Vector2(35, 0)
+layout_mode = 2
+
+[node name="HSlider" type="HSlider" parent="VBoxContainer/BottomMenu"]
+custom_minimum_size = Vector2(300, 35)
+layout_mode = 2
+min_value = 0.1
+max_value = 4.0
+step = 0.1
+value = 1.0
+script = ExtResource("4_odwx5")
+
+[node name="ZoomIn" type="TextureRect" parent="VBoxContainer/BottomMenu"]
+custom_minimum_size = Vector2(35, 0)
+layout_mode = 2
+
+[node name="ConfirmationDialog" type="ConfirmationDialog" parent="."]
+oversampling_override = 1.0
+size = Vector2i(215, 115)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="ConfirmationDialog"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 207.0
+offset_bottom = 66.0
+
+[node name="Label" type="Label" parent="ConfirmationDialog/VBoxContainer"]
+layout_mode = 2
+text = "New QTE Sequence Name"
+
+[node name="LineEdit" type="LineEdit" parent="ConfirmationDialog/VBoxContainer"]
+layout_mode = 2
+text = "New animation"
+
+[node name="Controller" type="Node" parent="."]
+
+[connection signal="index_pressed" from="VBoxContainer/MarginContainer/TopMenu/AnimationMenu/PopupMenu" to="VBoxContainer/MarginContainer/TopMenu/AnimationMenu/PopupMenu" method="_on_index_pressed"]
+[connection signal="value_changed" from="VBoxContainer/BottomMenu/HSlider" to="VBoxContainer/BottomMenu/HSlider" method="_on_value_changed"]
+[connection signal="confirmed" from="ConfirmationDialog" to="VBoxContainer/MarginContainer/TopMenu/AnimationMenu/PopupMenu" method="_on_confirmation_dialog_confirmed"]

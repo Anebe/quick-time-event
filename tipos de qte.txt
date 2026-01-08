@@ -1,0 +1,53 @@
+VISÃO 1
+- Simples
+	- Botão
+		- Aperta
+		- Segurar
+		- Apertar várias vezes
+		- Tempo certo(pescaria dredge, spider man)
+	- Motion
+		- Direcional(,Horizontal, Vertical, Diagonal)
+		- Ângulo(Circulo, Meia Lua, 45°)
+		- Polígono(hogwarts legacy)
+		- Target
+- Composto
+	- Botão x Botão
+	- Botão x Motion
+	- Motion x Motion
+- Sequêncial
+	- Botão, Motion, ...
+- Alternado
+	- Botão, Motion, ...
+
+VISÃO 2
+Simples
+	Botão
+		- Aperta
+		- Segurar
+		- Apertar várias vezes
+		- Tempo certo(pescaria dredge, spider man)
+		- Composto
+		- Alternado(tomb raider)
+	Motion
+		- Direcional(- Horizontal - Vertical - Diagonal)
+		- Ângulo(Circulo, Meia Lua, 45°)
+		- Polígono(hogwarts legacy)
+		- Target
+	Sequêncial
+		- Botão, Motion, ...
+		
+VISÃO 3
+Único
+	Aperta
+	Segura
+	Apertar várias vezes
+Multi
+	Sequencial
+Multi
+
+VISÃO 4
+	- Input
+		- Button(key, trigger, button)
+		- Motion
+	
+	
