@@ -1,0 +1,234 @@
+[gd_scene format=3 uid="uid://cehk8jnjl74mi"]
+
+[ext_resource type="Script" uid="uid://yu42edgrev8m" path="res://addons/qte_timeline/editor/new/EditorTrack.gd" id="1_6kwcg"]
+[ext_resource type="Script" uid="uid://dtmpes2wxnnge" path="res://addons/qte_timeline/editor/new/EditorSpacing.gd" id="2_6kk2f"]
+[ext_resource type="Script" uid="uid://bbe2lfkvk82o5" path="res://addons/qte_timeline/editor/new/EditorClip.gd" id="3_88mxm"]
+[ext_resource type="Script" uid="uid://f8gd6ipxkcmk" path="res://addons/qte_timeline/qte/mechanic/TapMechanic.gd" id="4_07itg"]
+[ext_resource type="Script" uid="uid://dwju3134j4ykv" path="res://addons/qte_timeline/editor/new/EditorMove.gd" id="5_dxoc5"]
+
+[sub_resource type="GDScript" id="GDScript_o8olo"]
+resource_name = "TrackGroup"
+script/source = "@tool
+extends VBoxContainer
+
+func _ready() -> void:
+	EditorDragPreview.offset = global_position.y
+	child_entered_tree.connect(_on_child_entered_tree)
+	
+
+func _on_child_entered_tree(node: Node):
+	if node is EditorTrack:
+		node.child_entered_tree.connect(_on_child_exiting_tree)
+	pass
+
+func _on_child_exiting_tree(_node: Node):
+	var children = get_children()
+	var remove_children = []
+	var has_barrier = false
+	children.reverse()
+	
+	for child in children:
+		if child is EditorTrack :
+			if child.get_child_count() == 0 and not has_barrier:
+				remove_children.append(child)
+				remove_children.append(get_child(child.get_index()+1))#HSeparator
+			else:
+				has_barrier = true
+		pass
+	for i in remove_children: 
+		i.queue_free()
+	pass
+
+func get_all_time_and_qte_data() -> Dictionary[float, QTEComponent]:
+	var result:Dictionary[float, QTEComponent] = {}
+	for child in self.get_children():
+		if child is EditorTrack:
+			for childTrack in child.get_children():
+				if childTrack is EditorClip:
+					var time = QteTimelineUtils.converter_to_time(childTrack.position.x)
+					result[time] = childTrack.qte_data
+					
+	return result
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6kwcg"]
+content_margin_left = 6.0
+content_margin_top = 4.5
+content_margin_right = 6.0
+content_margin_bottom = 4.5
+bg_color = Color(0, 0, 0, 0.3)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28175, 0.28175, 0.28175, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 3
+shadow_color = Color(0, 0, 0, 0.005)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="Resource" id="Resource_6kk2f"]
+script = ExtResource("4_07itg")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_88mxm"]
+content_margin_left = 6.0
+content_margin_top = 4.5
+content_margin_right = 6.0
+content_margin_bottom = 4.5
+bg_color = Color(0, 0, 0, 0.3)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28175, 0.28175, 0.28175, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 3
+shadow_color = Color(0, 0, 0, 0.005)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="Resource" id="Resource_07itg"]
+script = ExtResource("4_07itg")
+
+[sub_resource type="GDScript" id="GDScript_ce2vd"]
+resource_name = "NewTrack"
+script/source = "@tool
+extends Control
+
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+	EditorDragPreview.track = global_position.y
+	
+	var is_type_ok = (
+		data is Array and data.size() == 2 and 
+		data[1] is EditorClip
+	)
+	
+	var result = is_type_ok
+	
+	return result
+
+func _drop_data(at_position: Vector2, data: Variant) -> void:
+	
+	var h_separator = HSeparator.new()
+	var track = EditorTrack.new()
+	
+	var parent = get_parent()
+	var my_h_separator = parent.get_child(-1)
+	
+	parent.add_child(track)
+	parent.add_child(h_separator)
+	
+	parent.move_child(self,-1)
+	parent.move_child(my_h_separator,-1)
+	
+	EditorTrack.track_to_add_clip = track
+	track._drop_data(at_position, data)
+	pass
+"
+
+[node name="Timeline" type="VBoxContainer" unique_id=1180007241]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = SubResource("GDScript_o8olo")
+
+[node name="@HBoxContainer@30957" type="HBoxContainer" parent="." unique_id=1863906381]
+custom_minimum_size = Vector2(0, 25)
+layout_mode = 2
+theme_override_constants/separation = 0
+script = ExtResource("1_6kwcg")
+
+[node name="_Control_26227" type="Control" parent="@HBoxContainer@30957" unique_id=268488768]
+custom_minimum_size = Vector2(202, 0)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_6kk2f")
+base_width = 202.0
+
+[node name="_Button_26228" type="Button" parent="@HBoxContainer@30957" unique_id=1338994148 node_paths=PackedStringArray("left", "right")]
+custom_minimum_size = Vector2(60, 25)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_6kwcg")
+text = "TapMechanic"
+script = ExtResource("3_88mxm")
+left = NodePath("left")
+right = NodePath("right")
+qte_data = SubResource("Resource_6kk2f")
+
+[node name="left" type="Control" parent="@HBoxContainer@30957/_Button_26228" unique_id=1332976378]
+custom_minimum_size = Vector2(4, 0)
+anchors_preset = 0
+anchor_bottom = 1.0
+mouse_default_cursor_shape = 10
+script = ExtResource("5_dxoc5")
+
+[node name="right" type="Control" parent="@HBoxContainer@30957/_Button_26228" unique_id=855871971]
+custom_minimum_size = Vector2(4, 0)
+anchors_preset = 0
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+mouse_default_cursor_shape = 10
+script = ExtResource("5_dxoc5")
+
+[node name="@HSeparator@30958" type="HSeparator" parent="." unique_id=1956714371]
+layout_mode = 2
+
+[node name="@HBoxContainer@30960" type="HBoxContainer" parent="." unique_id=1289917574]
+custom_minimum_size = Vector2(0, 25)
+layout_mode = 2
+theme_override_constants/separation = 0
+script = ExtResource("1_6kwcg")
+
+[node name="_Control_26227" type="Control" parent="@HBoxContainer@30960" unique_id=1291382172]
+custom_minimum_size = Vector2(412, 0)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_6kk2f")
+base_width = 412.0
+
+[node name="_Button_26228" type="Button" parent="@HBoxContainer@30960" unique_id=1439484013 node_paths=PackedStringArray("left", "right")]
+custom_minimum_size = Vector2(60, 25)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_88mxm")
+text = "TapMechanic"
+script = ExtResource("3_88mxm")
+left = NodePath("left")
+right = NodePath("right")
+qte_data = SubResource("Resource_07itg")
+
+[node name="left" type="Control" parent="@HBoxContainer@30960/_Button_26228" unique_id=1857621680]
+custom_minimum_size = Vector2(4, 0)
+anchors_preset = 0
+anchor_bottom = 1.0
+mouse_default_cursor_shape = 10
+script = ExtResource("5_dxoc5")
+
+[node name="right" type="Control" parent="@HBoxContainer@30960/_Button_26228" unique_id=1135607299]
+custom_minimum_size = Vector2(4, 0)
+anchors_preset = 0
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+mouse_default_cursor_shape = 10
+script = ExtResource("5_dxoc5")
+
+[node name="@HSeparator@30961" type="HSeparator" parent="." unique_id=335495276]
+layout_mode = 2
+
+[node name="NewTrack" type="Control" parent="." unique_id=34045025]
+custom_minimum_size = Vector2(0, 25)
+layout_mode = 2
+script = SubResource("GDScript_ce2vd")
+
+[node name="HSeparator" type="HSeparator" parent="." unique_id=1489221085]
+layout_mode = 2

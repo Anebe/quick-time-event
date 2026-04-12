@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://8sb76ivknsm5"]
+[gd_scene format=3 uid="uid://8sb76ivknsm5"]
 
 [ext_resource type="Script" uid="uid://d0i8qoluj6h7v" path="res://addons/qte_timeline/editor/time_ruler.gd" id="1_yd6o5"]
 
@@ -11,7 +11,7 @@ signal item_selected(item: Button)
 	#quando qte_item for mover e \"colidir\" com outro qte_item(colorRect min size == 0)
 	#ou quando mouse estivr mais pra cima ou baixo
 	
-var item_scene := preload(\"res://addons/qte_timeline/QTE_item.tscn\")
+var item_scene := preload(\"res://addons/qte_timeline/editor/QTE_item.tscn\")
 @onready var hboxContainer := $ScrollContainer/VBoxContainer2/VBoxContainer/HBoxContainer #TODO lembrar que agora eu tenho só um var pra lidar com, no futuro vou ter camadas e vai ser arrayy
 #var Utils = preload(\"res://addons/qte_timeline/utils.gd\")
 var selected_qte: Button = null
@@ -181,7 +181,7 @@ func _on_focus_entered() -> void:
 	pass # Replace with function body.
 "
 
-[node name="Timeline" type="Control"]
+[node name="Timeline" type="Control" unique_id=1831031282]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -192,7 +192,7 @@ focus_mode = 2
 focus_behavior_recursive = 2
 script = SubResource("GDScript_6pc58")
 
-[node name="ScrollContainer" type="ScrollContainer" parent="."]
+[node name="ScrollContainer" type="ScrollContainer" parent="." unique_id=2052743434]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -200,24 +200,24 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer2" type="VBoxContainer" parent="ScrollContainer"]
+[node name="VBoxContainer2" type="VBoxContainer" parent="ScrollContainer" unique_id=619791511]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 0
 
-[node name="Timeruler" type="Control" parent="ScrollContainer/VBoxContainer2"]
+[node name="Timeruler" type="Control" parent="ScrollContainer/VBoxContainer2" unique_id=20660052]
 custom_minimum_size = Vector2(0, 35)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("1_yd6o5")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer2"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/VBoxContainer2" unique_id=2034603228]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 0
 
-[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer2/VBoxContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="ScrollContainer/VBoxContainer2/VBoxContainer" unique_id=14490919]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 3

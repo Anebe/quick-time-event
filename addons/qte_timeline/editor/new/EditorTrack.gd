@@ -37,12 +37,16 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 		track_to_add_clip._drop_data(at_position, data)
 		return 
 		
-	var spacer = data[0] as Control
-	var clip = data[1] as EditorClip
+	var spacer = (data[0] as Control)
+	var clip = (data[1] as EditorClip)
 	
 	if not spacer.get_parent() is EditorTrack:
-		spacer = EditorSpacing.new()
-		clip = EditorClip.new()
+		var dados_salvos = clip.qte_data.duplicate()
+		spacer = spacer.duplicate()
+		clip = clip.duplicate()
+		
+		# Injeta o Resource de volta no clone
+		clip.qte_data = dados_salvos
 	
 	if clip.get_parent() != self:
 		_move_to_other_track(spacer, clip, at_position)
@@ -89,6 +93,7 @@ func _move_in_same_track(spacer: EditorSpacing, clip: EditorClip, at_position):
 			move_child(clip, -1)
 			spacer._resize(at_position.x - space_amount)
 		else:
+			print("aaumento")
 			spacer._resize(at_position.x - spacer.position.x)
 	else:
 		if previous == spacer:

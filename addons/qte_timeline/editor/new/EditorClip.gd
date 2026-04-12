@@ -12,14 +12,16 @@ signal change(clip:EditorClip)
 @export var right: EditorMove
 
 @export var base_width: float = 60.0
+@export var qte_data: QTEComponent
+var track_index = -1
 
 const MIN_SIZE_BUTTOM = 8 # regra do Godot #TODO seria bom ter um MIN_SIZE, mas um escolhido por mim
+#TODO outra estrategia seria limitar o zoom+-
 
 func _ready() -> void:
 	_init_resisze()
 	custom_minimum_size.y = 25
 	button_down.connect(_on_buttom_down)
-
 	if Engine.is_editor_hint():
 		var color = get_theme_color("dark_color_2", "Editor")
 		var new_stylebox_normal := get_theme_stylebox("normal").duplicate()
@@ -37,7 +39,11 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	return [left_sibling, self]
 
 func _on_buttom_down():
-	#EditorInterface.inspect_object(qte)
+	if button_pressed:
+		return
+	var inspected = EditorInterface.get_inspector().get_edited_object()
+	if inspected != qte_data:
+		EditorInterface.inspect_object(qte_data)
 	pass
 
 func _draw() -> void:
@@ -52,6 +58,12 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.physical_keycode == KEY_DELETE:
 		_get_left_sibling().queue_free()
 		queue_free()
+		accept_event()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and event.double_click:
+			if qte_data:
+				EditorInterface.inspect_object(qte_data)
+			accept_event()
 #--------------------------------------
 
 	
@@ -164,6 +176,7 @@ func _update_size():
 	var last_size = custom_minimum_size.x
 	custom_minimum_size.x = base_width * QteTimelineUtils.zoom
 	
-	if last_size != custom_minimum_size.x:
+	if last_size != custom_minimum_size.x :
 		change.emit(self)
+	
 	pass

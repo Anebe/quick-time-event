@@ -1,8 +1,6 @@
-[gd_scene load_steps=9 format=3 uid="uid://8psvkda7uwgo"]
+[gd_scene format=3 uid="uid://8psvkda7uwgo"]
 
 [ext_resource type="Script" uid="uid://d0i8qoluj6h7v" path="res://addons/qte_timeline/editor/time_ruler.gd" id="1_pomvm"]
-[ext_resource type="Script" uid="uid://dtmpes2wxnnge" path="res://addons/qte_timeline/editor/new/EditorSpacing.gd" id="2_odwx5"]
-[ext_resource type="Script" uid="uid://bbe2lfkvk82o5" path="res://addons/qte_timeline/editor/new/EditorClip.gd" id="3_h56i5"]
 [ext_resource type="Script" uid="uid://c6ulfaraygcvf" path="res://addons/qte_timeline/editor/new/EditorZoom.gd" id="4_odwx5"]
 
 [sub_resource type="GDScript" id="GDScript_6xml0"]
@@ -10,20 +8,49 @@ resource_name = "MainPanel"
 script/source = "@tool
 extends Control
 
-signal custom_change(value: Dictionary)
+signal custom_change(buffed_scene: Dictionary)
 
-var value = {}
+@export var current_resource: TimelineEditorResource
+var buffed_scene = {}
+var actualQTE: QTEComponent
 var actual_animation: String
 @onready var animation_list = $VBoxContainer/MarginContainer/TopMenu/QTEAnimations
 var track_group
 @onready var scroll_track_group = $VBoxContainer/Timeline/HBoxContainer/VBoxContainer/ScrollContainer
-
+@onready var QTEAnimations = $VBoxContainer/MarginContainer/TopMenu/QTEAnimations as OptionButton
 var clean_track_group_packed := preload(\"res://addons/qte_timeline/editor/new/timeline.tscn\")
+@onready var time_ruler = $VBoxContainer/Timeline/HBoxContainer/VBoxContainer/TimeRuler
 
-
+func _ready() -> void:
+	var h_scrollbar = scroll_track_group.get_h_scroll_bar()
+	h_scrollbar.value_changed.connect(_on_horizontal_scroll_changed)
+	
+func load_resource(resource: TimelineEditorResource) -> void:
+	print(\"load_resource\")
+	if current_resource != resource:
+		
+		current_resource = resource
+		
+		$VBoxContainer/MarginContainer/TopMenu/AnimationMenu/PopupMenu.timelineEditorResource = current_resource
+		QTEAnimations.clear()
+		QTEAnimations.timelineEditorResource = current_resource
+		$VBoxContainer/Timeline/HBoxContainer/VBoxContainer/ScrollContainer.clear_children()
+		$VBoxContainer/Timeline/HBoxContainer/VBoxContainer/ScrollContainer.timelineEditorResource = current_resource
+		if buffed_scene.is_empty():
+			carregar_cenas_do_buffer()
+			
 func _on_scroll_container_child_entered_tree(node: Node) -> void:
-	if node is HBoxContainer:
+		
+	if node is VBoxContainer:
+		print(\"Tentando adicionar TRACKS GROUP como pai  \", node)
 		node.child_entered_tree.connect(_on_track_group_child_entered_tree)
+		actual_animation = QTEAnimations.get_selected_metadata()
+		track_group = node
+	elif node is EditorClip:
+		print(\"Tentando adicionar EditorClip como pai\")
+		actual_animation = QTEAnimations.get_selected_metadata()
+		track_group = node
+
 	pass # Replace with function body.
 
 
@@ -34,42 +61,62 @@ func _on_track_group_child_entered_tree(node: Node) -> void:
 	pass # Replace with function body.
 
 func _on_editor_track_child_entered_tree(node: Node):
+	node.property_list_changed.connect(_on_clip_editor_change)
 	if node is EditorClip:
+		
 		var clip = node as EditorClip
-		
-		_save_packed_scene()
-		
-		clip.change.connect(_on_clip_changed)
-		print(\"_on_editor_track_child_entered_tree\")
-		custom_change.emit(value)
+		#clip.property_list_changed.connect(_on_clip_editor_change)
+		#_save_packed_scene()
+		#
+		#clip.change.connect(_on_clip_changed)
+		#print(\"_on_editor_track_child_entered_tree\")
+		#custom_change.emit(buffed_scene)
 	pass
-
+	
+func _on_clip_editor_change():
+	print(\"property_list_changed\")
+	await get_tree().process_frame
+	var profile_name = QTEAnimations.get_selected_metadata()
+	var timelineFlow =  current_resource.get_profile(profile_name) as TimelineFlow
+	timelineFlow.children_by_time.clear()
+	var results = track_group.get_all_time_and_qte_data()
+	timelineFlow.children_by_time = results
+	print(results)
+	current_resource.set_profile(profile_name, timelineFlow)
+	EditorInterface.mark_scene_as_unsaved()
+	pass
+	
 func _on_clip_changed(clip:EditorClip):
 	
 	_save_packed_scene()
 	print(\"_on_clip_changed\")
-	custom_change.emit(value)
+	custom_change.emit(buffed_scene)
 	pass
 
 func _on_qte_animations_item_selected(index: int) -> void:
 	print(\"selecionou\")
 	
-	
 	var previous_animation = actual_animation
-	
-	if previous_animation != null and not previous_animation.is_empty():
+	print(track_group)
+	if (previous_animation != null and
+	 not previous_animation.is_empty() and
+	track_group != null):
+		print(\"Tentando salvar em buff a cena\")
 		_save_packed_scene()
 		track_group.queue_free()
 	
 	actual_animation = animation_list.get_item_text(index)
-	if not value.has(actual_animation):
-		track_group = clean_track_group_packed.instantiate()
-		scroll_track_group.add_child(track_group)
-		value[actual_animation] = clean_track_group_packed
-	else:
-		track_group = value[actual_animation].instantiate(PackedScene.GEN_EDIT_STATE_MAIN_INHERITED)
-		scroll_track_group.add_child(track_group)
-	
+	#if not buffed_scene.has(actual_animation):
+		#track_group = clean_track_group_packed.instantiate()
+		#scroll_track_group.add_child(track_group)
+		#buffed_scene[actual_animation] = clean_track_group_packed
+	#else:
+		#track_group = buffed_scene[actual_animation].instantiate(PackedScene.GEN_EDIT_STATE_MAIN_INHERITED)
+		#scroll_track_group.add_child(track_group)
+	if buffed_scene.has(actual_animation):
+		track_group = buffed_scene[actual_animation].instantiate(PackedScene.GEN_EDIT_STATE_MAIN_INHERITED)
+		if track_group:
+			scroll_track_group.add_child(track_group)
 	
 func _set_owner(node: Node, owner: Node):
 	for child in node.get_children():
@@ -88,11 +135,97 @@ func _print_scene_state(state: SceneState):
 			pass
 
 func _save_packed_scene():
-	_set_owner(track_group, track_group)
+	if track_group is VBoxContainer:
+		print(track_group)
+		_set_owner(track_group, track_group)
 	var scene = PackedScene.new()
 	var result = scene.pack(track_group)
-	value[actual_animation] = scene
+	buffed_scene[actual_animation] = scene
+
+func salvar_todas_as_cenas_do_buffer() -> void:
+	if current_resource == null: return
 	
+	var cache_dir = \"res://addons/qte_timeline/cache\"
+	if not DirAccess.dir_exists_absolute(cache_dir):
+		DirAccess.make_dir_recursive_absolute(cache_dir)
+		
+	var id_unico = str(current_resource.resource_path.hash()).replace(\"-\", \"N\")
+	
+	for anim_name in buffed_scene.keys():
+		var scene_pack = buffed_scene[anim_name]
+		
+		if scene_pack is PackedScene:
+			# Limpa o nome da animação para não ter caracteres proibidos no Windows (opcional, mas recomendado)
+			var safe_anim_name = anim_name.validate_filename()
+			
+			var file_name = id_unico + \"_\" + safe_anim_name + \".tscn\"
+			var final_path = cache_dir + \"/\" + file_name
+			
+			var erro = ResourceSaver.save(scene_pack, final_path)
+			
+			if erro == OK:
+				print(\"Cache salvo: \", file_name)
+			else:
+				push_error(\"Erro ao salvar cache do QTE: \", erro)
+				
+func _on_horizontal_scroll_changed(scroll_value: float) -> void:
+	# Se o seu TimeRuler tiver uma variável de offset, você manda pra ele:
+	time_ruler.scroll_offset = scroll_value
+		
+	# Manda a régua se redesenhar com a nova posição
+	time_ruler.queue_redraw()
+
+
+func carregar_cenas_do_buffer() -> void:
+	# 1. Limpa o dicionário atual para não misturar lixo de outros arquivos
+	buffed_scene.clear()
+	
+	if current_resource == null or current_resource.resource_path == \"\":
+		return
+		
+	var cache_dir = \"res://addons/qte_timeline/cache\"
+	
+	# Se a pasta não existir, significa que é a primeira vez rodando, então aborta
+	if not DirAccess.dir_exists_absolute(cache_dir):
+		return
+		
+	# 2. Recria a \"Impressão Digital\" exata do arquivo atual
+	var id_unico = str(current_resource.resource_path.hash()).replace(\"-\", \"N\")
+	
+	# 3. Abre a pasta para vasculhar
+	var dir = DirAccess.open(cache_dir)
+	if dir:
+		dir.list_dir_begin() # Começa a ler os arquivos da pasta
+		var file_name = dir.get_next()
+		
+		while file_name != \"\":
+			# Ignora pastas e foca só nos arquivos .tscn
+			if not dir.current_is_dir() and file_name.ends_with(\".tscn\"):
+				
+				# 4. A MÁGICA: É desse Resource? (Começa com o nosso Hash?)
+				if file_name.begins_with(id_unico + \"_\"):
+					print(\"Começa com o nosso Hash\")
+					# 5. Extrai o nome da animação de volta
+					# O arquivo é \"N84930284_ComboForte.tscn\"
+					# Vamos cortar o prefixo (Hash + \"_\") e o sufixo (\".tscn\")
+					var tamanho_prefixo = id_unico.length() + 1
+					var tamanho_sufixo = 5 # \".tscn\" tem 5 letras
+					var tamanho_total = file_name.length()
+					
+					var anim_name = file_name.substr(tamanho_prefixo, tamanho_total - tamanho_prefixo - tamanho_sufixo)
+					
+					# 6. Carrega do HD pra RAM e guarda no seu Dicionário!
+					var caminho_completo = cache_dir + \"/\" + file_name
+					var cena_carregada = load(caminho_completo) as PackedScene
+					
+					if cena_carregada:
+						buffed_scene[anim_name] = cena_carregada
+						print(\"Plugin QTE: Cache carregado para a animação -> \", anim_name)
+			
+			# Pula pro próximo arquivo da pasta
+			file_name = dir.get_next()
+			
+		dir.list_dir_end()
 "
 
 [sub_resource type="GDScript" id="GDScript_oh2or"]
@@ -100,14 +233,20 @@ resource_name = "PopupAnimationMenu"
 script/source = "@tool
 extends PopupMenu
 
+signal delete
 
 enum {NEW, LOAD, DELETE}
 
 @onready var popup = $\"../../../../../ConfirmationDialog\"
 @onready var lineEdit = $\"../../../../../ConfirmationDialog/VBoxContainer/LineEdit\"
-@onready var QTEAnimations = $\"../../QTEAnimations\" as OptionButton
-@onready var timelineHBox = $\"../../../../Timeline/HBoxContainer\"
+#@onready var QTEAnimations = $\"../../QTEAnimations\" as OptionButton
+#@onready var timelineHBox = $\"../../../../Timeline/HBoxContainer\"
+@onready var main = $\"../../../../..\"
 
+var timelineEditorResource: TimelineEditorResource
+
+func _ready() -> void:
+	timelineEditorResource
 func _on_index_pressed(index: int) -> void:
 	
 	match (index):
@@ -115,32 +254,38 @@ func _on_index_pressed(index: int) -> void:
 			popup.popup_centered()
 			pass
 		DELETE:
-			_try_delete_actual_animation()
+			delete.emit()
 	pass # Replace with function body.
 
 
 func _on_confirmation_dialog_confirmed() -> void:
-	var names = []
-	for i in range(QTEAnimations.item_count):
-		names.append(QTEAnimations.get_item_text(i))
-	
-	if not names.has(lineEdit.text):
-		QTEAnimations.add_item(lineEdit.text)
-		if QTEAnimations.item_count == 1:
-			QTEAnimations.item_selected.emit(0)
-	else:
+	if timelineEditorResource.has_profile(lineEdit.text):
 		push_warning(\"Already has animation with this name!\")
-	
-	lineEdit.text = \"New animation \" + str(QTEAnimations.item_count)
+	else:
+		timelineEditorResource.set_profile(lineEdit.text, null)
+	lineEdit.text = \"New animation \" + str(timelineEditorResource.profiles.size())
 	popup.hide()
+	#var names = []
+	#for i in range(QTEAnimations.item_count):
+		#names.append(QTEAnimations.get_item_text(i))
+	#
+	#if not names.has(lineEdit.text):
+		#QTEAnimations.add_item(lineEdit.text)
+		#main.current_resource.set_profile()
+		#if QTEAnimations.item_count == 1:
+			#QTEAnimations.item_selected.emit(0)
+	#else:
+		#push_warning(\"Already has animation with this name!\")
+	#
+	#lineEdit.text = \"New animation \" + str(QTEAnimations.item_count)
+	#popup.hide()
 	
 
 func _try_delete_actual_animation():
-	
-	QTEAnimations.remove_item(QTEAnimations.selected)
-	var select = 0 if QTEAnimations.has_selectable_items() else -1
-	QTEAnimations.select(select)
-
+	#QTEAnimations.remove_item(QTEAnimations.selected)
+	#var select = 0 if QTEAnimations.has_selectable_items() else -1
+	#QTEAnimations.select(select)
+	pass
 	
 "
 
@@ -149,28 +294,178 @@ resource_name = "QTEAnimations"
 script/source = "@tool
 extends OptionButton
 
+var timelineEditorResource: TimelineEditorResource:
+	set(value):
+		if timelineEditorResource:
+			timelineEditorResource.changed.disconnect(_on_timeline_change)
+		timelineEditorResource = value
+		timelineEditorResource.changed.connect(_on_timeline_change)
+		_on_timeline_change()
+
+
+	
 func _draw() -> void:
-	var has_animation = item_count > 0
+	var has_animation = self.item_count > 0
 	if has_animation:
-		disabled = false
-	else :
+		self.disabled = false
+	else:
 		release_focus()
-		disabled = true
+		self.disabled = true
+
+
+func _on_popup_menu_delete() -> void:
+	var profileName = self.get_selected_metadata()
+	timelineEditorResource.remove(profileName)
+	pass # Replace with function body.
+
+func _on_timeline_change():
+	var last_idx_select = self.selected
+	self.clear()
+	var idx = -1
+	for qte in timelineEditorResource.profiles.keys():
+		idx += 1
+		self.add_item(qte, idx)
+		self.set_item_metadata(idx, qte)
+		pass
+	var size_temp = idx + 1
+	if idx != -1:
+		if size_temp > last_idx_select and last_idx_select != -1:
+			self.select(last_idx_select)
+		else:
+			self.select(size_temp -1)
+		#self.item_selected.emit(idx)
+	pass
 "
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_odwx5"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-corner_detail = 5
+[sub_resource type="GDScript" id="GDScript_l1r81"]
+resource_name = "ScrollContainer"
+script/source = "@tool
+extends ScrollContainer
 
-[node name="Main" type="Control"]
+# A referência ao arquivo .tres que guarda tudo
+var timelineEditorResource: TimelineEditorResource:
+	set(value):
+		if timelineEditorResource:
+			timelineEditorResource.changed.disconnect(_on_timeline_change)
+		timelineEditorResource = value
+		timelineEditorResource.changed.connect(_on_timeline_change)
+		_on_timeline_change()
+
+@onready var QTEAnimations = $\"../../../../MarginContainer/TopMenu/QTEAnimations\"
+@onready var timerule = $\"../TimeRuler\"
+var clean_track_group_packed := preload(\"res://addons/qte_timeline/editor/new/timeline.tscn\")
+
+
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+	if timelineEditorResource.profiles.size() == 0:
+		return false
+	
+	if QTEAnimations.selected == -1:
+		return false
+	if get_child_count() > 0:
+		return false
+	
+	# PASSO 2: Verifica se o item arrastado é válido
+	# (Depende de como você configurou o drag do menu de itens)
+	var dropped_qte = _get_qte_from_data(data)
+	if dropped_qte is QTEComponent:
+		return true
+	
+
+	return false
+
+func _drop_data(at_position: Vector2, data: Variant) -> void:
+	# Pega o QTE que o usuário acabou de soltar
+	var dropped_qte = _get_qte_from_data(data)
+	
+	
+	# PASSO 4: Verifica o tipo e monta a UI baseada nele
+	if dropped_qte is TimelineFlow: # (O seu novo Flow baseado em tempo com Fila)
+		print(\"TimelineFlow detectado! Montando a UI completa com Tracks...\")
+		_build_ui_for_timeline()
+		
+	elif dropped_qte is QTETimer:
+		print(\"TimerFlow detectado! Montando UI restrita...\")
+		_build_ui_for_timer(data[1])
+		
+	else:
+		print(\"QTE Simples detectado! Bloqueando Tracks extras...\")
+		_build_ui_for_single_qte(data[1])
+		
+	# Avisa o Resource que a tela foi alterada para ele poder salvar (Ctrl+S)
+	if timelineEditorResource:
+		timelineEditorResource.emit_changed()
+
+
+# Função auxiliar para extrair o dado dependendo de como você faz o Drag
+func _get_qte_from_data(data: Variant) -> QTEComponent:
+	# Se você passa a instância direta no drag
+	
+	if data is QTEComponent:
+		return data
+	# Se você usa aquele padrão de Array [spacer, clip] do seu código antigo
+	elif data is Array and data.size() > 1 and data[1] is EditorClip:
+		return data[1].qte_data
+	return null
+
+# ==========================================
+# FUNÇÕES DE MONTAGEM (Para você preencher)
+# ==========================================
+
+func _build_ui_for_timeline() -> void:
+	add_child(clean_track_group_packed.instantiate())
+	var profile_name= QTEAnimations.get_selected_metadata()
+	timelineEditorResource.set_profile(profile_name, TimelineFlow.new())
+	timerule.show()
+	
+	pass
+
+func _build_ui_for_timer(data: EditorClip) -> void:
+	timerule.show()
+	var clip = data.duplicate()
+	clip.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(clip)
+	var profile_name= QTEAnimations.get_selected_metadata()
+	timelineEditorResource.set_profile(profile_name, clip.qte_data)
+	pass
+
+func _build_ui_for_single_qte(data: EditorClip) -> void:
+	timerule.hide()
+	var clip = data.duplicate()
+	clip.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(clip)
+	var profile_name= QTEAnimations.get_selected_metadata()
+	timelineEditorResource.set_profile(profile_name, clip.qte_data)
+	pass
+
+func _on_timeline_change():
+	
+	pass
+
+func clear_children():
+	for child in self.get_children():
+		child.queue_free()
+"
+
+[sub_resource type="GDScript" id="GDScript_odwx5"]
+resource_name = "CreateTemplatesClips"
+script/source = "@tool
+extends FlowContainer
+
+
+var reflectionUtil = QTEReflectionUtils.new()
+
+func _ready() -> void:
+	var qteList = reflectionUtil.get_all_qte_instances()
+	for i in qteList:
+		var clip = EditorClip.new()
+		clip.qte_data = i.duplicate()
+		clip.text = i.get_script().get_global_name()
+		add_child(EditorSpacing.new())
+		add_child(clip)
+"
+
+[node name="Main" type="Control" unique_id=401141515]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -181,7 +476,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 script = SubResource("GDScript_6xml0")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1614110627]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -189,21 +484,22 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer" unique_id=1735372437]
 layout_mode = 2
 theme_override_constants/margin_top = 1
 theme_override_constants/margin_right = 1
 theme_override_constants/margin_bottom = 1
 
-[node name="TopMenu" type="HBoxContainer" parent="VBoxContainer/MarginContainer"]
+[node name="TopMenu" type="HBoxContainer" parent="VBoxContainer/MarginContainer" unique_id=1668041215]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
-[node name="AnimationMenu" type="MenuBar" parent="VBoxContainer/MarginContainer/TopMenu"]
+[node name="AnimationMenu" type="MenuBar" parent="VBoxContainer/MarginContainer/TopMenu" unique_id=1107082688]
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 
-[node name="PopupMenu" type="PopupMenu" parent="VBoxContainer/MarginContainer/TopMenu/AnimationMenu"]
+[node name="PopupMenu" type="PopupMenu" parent="VBoxContainer/MarginContainer/TopMenu/AnimationMenu" unique_id=681810193]
+oversampling_override = 1.0
 title = "Animation"
 theme_override_font_sizes/font_size = 10
 item_count = 3
@@ -216,18 +512,18 @@ item_2/text = "Delete"
 item_2/id = 2
 script = SubResource("GDScript_oh2or")
 
-[node name="QTEAnimations" type="OptionButton" parent="VBoxContainer/MarginContainer/TopMenu"]
+[node name="QTEAnimations" type="OptionButton" parent="VBoxContainer/MarginContainer/TopMenu" unique_id=1455504275]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
 disabled = true
 script = SubResource("GDScript_322dx")
 
-[node name="Timeline" type="Panel" parent="VBoxContainer"]
+[node name="Timeline" type="Panel" parent="VBoxContainer" unique_id=1314145542]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/Timeline"]
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/Timeline" unique_id=1874574616]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -235,53 +531,41 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/Timeline/HBoxContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/Timeline/HBoxContainer" unique_id=1219290038]
 layout_mode = 2
 size_flags_horizontal = 3
 metadata/_edit_use_anchors_ = true
 
-[node name="TimeRuler" type="Control" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer"]
+[node name="TimeRuler" type="Control" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer" unique_id=797697762]
 clip_contents = true
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("1_pomvm")
 
-[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer"]
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/Timeline/HBoxContainer/VBoxContainer" unique_id=146181259]
 layout_mode = 2
 size_flags_vertical = 3
+script = SubResource("GDScript_l1r81")
 
-[node name="VSeparator" type="VSeparator" parent="VBoxContainer/Timeline/HBoxContainer"]
+[node name="VSeparator" type="VSeparator" parent="VBoxContainer/Timeline/HBoxContainer" unique_id=1446613751]
 layout_mode = 2
 
-[node name="FlowContainer" type="FlowContainer" parent="VBoxContainer/Timeline/HBoxContainer"]
+[node name="FlowContainer" type="FlowContainer" parent="VBoxContainer/Timeline/HBoxContainer" unique_id=1435767237]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
+script = SubResource("GDScript_odwx5")
 
-[node name="Spacing" type="Control" parent="VBoxContainer/Timeline/HBoxContainer/FlowContainer"]
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("2_odwx5")
-
-[node name="Clip" type="Button" parent="VBoxContainer/Timeline/HBoxContainer/FlowContainer" node_paths=PackedStringArray("left", "right")]
-z_as_relative = false
-custom_minimum_size = Vector2(60, 25)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_odwx5")
-script = ExtResource("3_h56i5")
-left = NodePath("left")
-right = NodePath("right")
-
-[node name="BottomMenu" type="HBoxContainer" parent="VBoxContainer"]
+[node name="BottomMenu" type="HBoxContainer" parent="VBoxContainer" unique_id=1427632702]
 custom_minimum_size = Vector2(0, 35)
 layout_mode = 2
 alignment = 2
 
-[node name="ZoomOut" type="TextureRect" parent="VBoxContainer/BottomMenu"]
+[node name="ZoomOut" type="TextureRect" parent="VBoxContainer/BottomMenu" unique_id=1255274194]
 custom_minimum_size = Vector2(35, 0)
 layout_mode = 2
 
-[node name="HSlider" type="HSlider" parent="VBoxContainer/BottomMenu"]
+[node name="HSlider" type="HSlider" parent="VBoxContainer/BottomMenu" unique_id=2116543362]
 custom_minimum_size = Vector2(300, 35)
 layout_mode = 2
 min_value = 0.1
@@ -290,30 +574,29 @@ step = 0.1
 value = 1.0
 script = ExtResource("4_odwx5")
 
-[node name="ZoomIn" type="TextureRect" parent="VBoxContainer/BottomMenu"]
+[node name="ZoomIn" type="TextureRect" parent="VBoxContainer/BottomMenu" unique_id=758914997]
 custom_minimum_size = Vector2(35, 0)
 layout_mode = 2
 
-[node name="ConfirmationDialog" type="ConfirmationDialog" parent="."]
+[node name="ConfirmationDialog" type="ConfirmationDialog" parent="." unique_id=1811597935]
 oversampling_override = 1.0
 size = Vector2i(215, 115)
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ConfirmationDialog"]
+[node name="VBoxContainer" type="VBoxContainer" parent="ConfirmationDialog" unique_id=412120295]
 offset_left = 8.0
 offset_top = 8.0
 offset_right = 207.0
 offset_bottom = 66.0
 
-[node name="Label" type="Label" parent="ConfirmationDialog/VBoxContainer"]
+[node name="Label" type="Label" parent="ConfirmationDialog/VBoxContainer" unique_id=720910723]
 layout_mode = 2
 text = "New QTE Sequence Name"
 
-[node name="LineEdit" type="LineEdit" parent="ConfirmationDialog/VBoxContainer"]
+[node name="LineEdit" type="LineEdit" parent="ConfirmationDialog/VBoxContainer" unique_id=761401225]
 layout_mode = 2
 text = "New animation"
 
-[node name="Controller" type="Node" parent="."]
-
+[connection signal="delete" from="VBoxContainer/MarginContainer/TopMenu/AnimationMenu/PopupMenu" to="VBoxContainer/MarginContainer/TopMenu/QTEAnimations" method="_on_popup_menu_delete"]
 [connection signal="index_pressed" from="VBoxContainer/MarginContainer/TopMenu/AnimationMenu/PopupMenu" to="VBoxContainer/MarginContainer/TopMenu/AnimationMenu/PopupMenu" method="_on_index_pressed"]
 [connection signal="item_selected" from="VBoxContainer/MarginContainer/TopMenu/QTEAnimations" to="." method="_on_qte_animations_item_selected"]
 [connection signal="child_entered_tree" from="VBoxContainer/Timeline/HBoxContainer/VBoxContainer/ScrollContainer" to="." method="_on_scroll_container_child_entered_tree"]

@@ -1,9 +1,9 @@
-[gd_scene load_steps=18 format=3 uid="uid://bcuuvmpw4aox4"]
+[gd_scene format=3 uid="uid://bcuuvmpw4aox4"]
 
 [ext_resource type="Script" uid="uid://rvmiy1cug1ce" path="res://qte com RESOURCE/manager.gd" id="2_18c64"]
-[ext_resource type="Script" uid="uid://cgg6505y8hqn0" path="res://addons/qte_timeline/quick time event/quick_time_event_resource.gd" id="3_gt8wo"]
-[ext_resource type="Script" uid="uid://dxbfjmppcm72f" path="res://addons/qte_timeline/quick time event/button_tap_qte.gd" id="4_bi115"]
-[ext_resource type="Script" uid="uid://ssjxy21imt0f" path="res://addons/qte_timeline/quick time event/button_hold_qte.gd" id="5_5e6vy"]
+[ext_resource type="Script" uid="uid://cgg6505y8hqn0" path="res://addons/qte_timeline/qte/old/quick_time_event_resource.gd" id="3_gt8wo"]
+[ext_resource type="Script" uid="uid://dxbfjmppcm72f" path="res://addons/qte_timeline/qte/old/button_tap_qte.gd" id="4_bi115"]
+[ext_resource type="Script" uid="uid://ssjxy21imt0f" path="res://addons/qte_timeline/qte/old/button_hold_qte.gd" id="5_5e6vy"]
 [ext_resource type="Script" uid="uid://olq8xfttpycb" path="res://qte com RESOURCE/sequence.gd" id="5_ujnyt"]
 [ext_resource type="Script" path="res://time_line_qte.gd" id="6_5e6vy"]
 

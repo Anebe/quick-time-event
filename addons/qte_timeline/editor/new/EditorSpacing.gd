@@ -5,6 +5,7 @@ extends Control
 @export var base_width: float:
 	set(value):
 		base_width = value
+		custom_minimum_size.x = base_width * QteTimelineUtils.zoom
 		queue_redraw()
 	
 func _enter_tree() -> void:
@@ -17,6 +18,7 @@ func _grow(amount: float, affect_by_zoom = true):
 		base_width += amount/QteTimelineUtils.zoom
 	else:
 		base_width += amount
+	#property_list_changed.emit()
 	pass
 
 func _resize(new_size: float, affect_by_zoom = true):
@@ -24,6 +26,7 @@ func _resize(new_size: float, affect_by_zoom = true):
 		base_width = max(0, new_size/QteTimelineUtils.zoom)
 	else:
 		base_width = max(0, new_size)
+	#property_list_changed.emit()
 
 func _can_shrink(amount: float, affect_by_zoom = true) -> bool:
 	if affect_by_zoom:
@@ -34,7 +37,9 @@ func _can_shrink(amount: float, affect_by_zoom = true) -> bool:
 func _shrink(amount: float):
 	base_width -= amount
 	base_width = max(0, base_width)
-	queue_redraw()
+	#property_list_changed.emit()
+	#queue_redraw()
 
 func _draw() -> void:
-	custom_minimum_size.x = base_width * QteTimelineUtils.zoom
+	
+	notify_property_list_changed()

@@ -1,0 +1,111 @@
+[gd_scene format=3 uid="uid://bwux4pn0t3ajx"]
+
+[sub_resource type="GDScript" id="GDScript_0ftkf"]
+script/source = "extends Button
+
+
+func _on_button_down() -> void:
+	print(2)
+	pass # Replace with function body.
+"
+
+[sub_resource type="GDScript" id="GDScript_v14yn"]
+script/source = "extends Button
+
+
+func _on_button_down() -> void:
+	print(1)
+	pass # Replace with function body.
+"
+
+[sub_resource type="GDScript" id="GDScript_sip6d"]
+script/source = "extends ColorRect
+
+
+func _get_drag_data(position):
+	print(1)
+	# Use a control that is not in the tree
+	var cpb = ColorPickerButton.new()
+	cpb.color = color
+	cpb.size = Vector2(50, 50)
+	set_drag_preview(self.duplicate())
+	return color
+"
+
+[node name="Main" type="Control" unique_id=883096498]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Clip" type="VBoxContainer" parent="." unique_id=2136768813]
+layout_mode = 0
+offset_left = 93.0
+offset_top = 4.0
+offset_right = 371.0
+offset_bottom = 106.0
+
+[node name="QTE" type="Button" parent="Clip" unique_id=304413002]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+text = "asd"
+script = SubResource("GDScript_0ftkf")
+
+[node name="Expand" type="Button" parent="Clip/QTE" unique_id=866352425]
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
+script = SubResource("GDScript_v14yn")
+
+[node name="Track" type="HBoxContainer" parent="Clip" unique_id=1085710190]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="Clip" type="VBoxContainer" parent="Clip/Track" unique_id=1545081359]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+
+[node name="QTE" type="Button" parent="Clip/Track/Clip" unique_id=514855147]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="Expand" type="Button" parent="Clip/Track/Clip/QTE" unique_id=592546908]
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
+script = SubResource("GDScript_v14yn")
+
+[node name="Track" type="HBoxContainer" parent="Clip/Track/Clip" unique_id=836138648]
+layout_mode = 2
+
+[node name="QTE" type="Button" parent="Clip/Track/Clip/Track" unique_id=2053600636]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="QTE2" type="Button" parent="Clip/Track/Clip/Track" unique_id=987953030]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="QTE3" type="Button" parent="Clip/Track/Clip/Track" unique_id=795030241]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="Clip2" type="VBoxContainer" parent="Clip/Track" unique_id=8317104]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+
+[node name="QTE" type="Button" parent="Clip/Track/Clip2" unique_id=374043994]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1703653528]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = SubResource("GDScript_sip6d")
+
+[connection signal="button_down" from="Clip/QTE" to="Clip/QTE" method="_on_button_down"]
+[connection signal="button_down" from="Clip/QTE/Expand" to="Clip/QTE/Expand" method="_on_button_down"]
+[connection signal="button_down" from="Clip/Track/Clip/QTE/Expand" to="Clip/Track/Clip/QTE/Expand" method="_on_button_down"]

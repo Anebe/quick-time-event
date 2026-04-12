@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://cjqvp3b3ur8x5"]
+[gd_scene format=3 uid="uid://cjqvp3b3ur8x5"]
 
 [sub_resource type="GDScript" id="GDScript_o8olo"]
 resource_name = "TrackGroup"
@@ -32,6 +32,17 @@ func _on_child_exiting_tree(_node: Node):
 	for i in remove_children: 
 		i.queue_free()
 	pass
+
+func get_all_time_and_qte_data() -> Dictionary[float, QTEComponent]:
+	var result:Dictionary[float, QTEComponent] = {}
+	for child in self.get_children():
+		if child is EditorTrack:
+			for childTrack in child.get_children():
+				if childTrack is EditorClip:
+					var time = QteTimelineUtils.converter_to_time(childTrack.position.x)
+					result[time] = childTrack.qte_data
+					
+	return result
 "
 
 [sub_resource type="GDScript" id="GDScript_ce2vd"]
@@ -70,7 +81,7 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 	pass
 "
 
-[node name="Timeline" type="VBoxContainer"]
+[node name="Timeline" type="VBoxContainer" unique_id=1180007241]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -80,10 +91,10 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 script = SubResource("GDScript_o8olo")
 
-[node name="NewTrack" type="Control" parent="."]
+[node name="NewTrack" type="Control" parent="." unique_id=34045025]
 custom_minimum_size = Vector2(0, 25)
 layout_mode = 2
 script = SubResource("GDScript_ce2vd")
 
-[node name="HSeparator" type="HSeparator" parent="."]
+[node name="HSeparator" type="HSeparator" parent="." unique_id=1489221085]
 layout_mode = 2
